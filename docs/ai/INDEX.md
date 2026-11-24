@@ -1,0 +1,37 @@
+<!-- kOA Doc Server · Docs IA · lot 02 · rédaction dérivée d’une capture, à valider par le propriétaire -->
+# Navigation IA — Konstellation-Publisher
+
+**Rôle observé :** Préparation locale de bundles Konstellation et répétition transactionnelle de rollback.
+
+**Autorité :** Ce candidat 0.2.0-alpha.2 simule la publication; il ne déploie plus en direct.
+
+**Provenance :** `SmartDump_20261120_221507.zip` → `Konstellation-Publisher_Code_snapshot.zip` (20 novembre 2026). Cette capture ne prouve ni la présence actuelle du dossier Windows, ni un déploiement, ni une qualification.
+
+## Ordre de lecture fondé sur les sources
+
+1. [`README.md`](../../README.md) — source propriétaire présente dans le snapshot.
+2. [`docs/VALIDATION_0_2_ALPHA1_FR.md`](../../docs/VALIDATION_0_2_ALPHA1_FR.md) — source propriétaire présente dans le snapshot.
+3. [`docs/VALIDATION_0_2_ALPHA2_FR.md`](../../docs/VALIDATION_0_2_ALPHA2_FR.md) — source propriétaire présente dans le snapshot.
+4. [`docs/inventory/README.md`](../../docs/inventory/README.md) — source propriétaire présente dans le snapshot.
+5. [`docs/FINAL_SYSTEM_BRANCH03.md`](../../docs/FINAL_SYSTEM_BRANCH03.md) — source propriétaire présente dans le snapshot.
+6. [`docs/PLAN_8_CHANTIERS_FR.md`](../../docs/PLAN_8_CHANTIERS_FR.md) — source propriétaire présente dans le snapshot.
+7. [`docs/inventory/repositories.md`](../../docs/inventory/repositories.md) — source propriétaire présente dans le snapshot.
+
+## Pour une intervention IA
+
+1. Définir le changement envisagé et relire les documents propriétaires ci-dessus.
+2. Vérifier les empreintes de Konstellation, préparer le bundle, lancer la simulation de panne et examiner la restauration.
+3. Identifier les tests de la révision locale et préserver les traces avant de proposer une modification.
+4. Présenter les limites de couverture et demander l’accord du propriétaire avant une opération à effet.
+
+## Limites à ne pas perdre
+
+- Aucune action SSH, Docker ou Traefik réelle; un bundle ne donne pas une autorisation C1/C2/C3.
+- L’overlay ne certifie pas le produit et n’autorise pas une écriture distante.
+- Les contrats et `AGENTS.md` propriétaires priment sur cet index dérivé.
+- Le Framework Kristal v11 est une cible documentaire facultative; toute adoption exige un profil explicitement épinglé.
+
+## Aides complémentaires
+
+- [`AI_CONTEXT.md`](AI_CONTEXT.md) — workflow et frontières de confiance propres au dépôt.
+- `PROFIL_INGENIERIE.md` — facultatif, mesuré par RepoSurveyor sur le checkout local avec confirmation.

@@ -1,13 +1,17 @@
-# Inventaire courant des dépôts kOA
+# Copie historique de l’inventaire kOA (49 dépôts)
 
-Ce dossier décrit **ce qui figure actuellement dans le périmètre kOA**, sans mélanger l'inventaire avec des archives de relevés, des clones tiers ou des projets personnels.
+Ce dossier conserve une **copie antérieure de 49 dépôts**, utilisée comme référence historique locale. Elle **ne constitue plus l’inventaire courant** : le référentiel de coordination C0 recense 55 dépôts dans `docs/inventory/repositories.json` au 23 novembre 2026. Ne pas utiliser cette copie pour inférer un droit de publication ou pour synchroniser aveuglément les dépôts.
 
-- [`repositories.json`](repositories.json) — **source de référence machine**, 49 dépôts retenus.
+- [`repositories.json`](repositories.json) — **copie machine historique**, 49 dépôts retenus lors de cette capture.
 - [`repositories.md`](repositories.md) — vue humaine générée du même périmètre.
-- [`GITHUB_DESCRIPTIONS.md`](GITHUB_DESCRIPTIONS.md) — descriptions proposées pour les applications concernées.
-- [`apps-skope-ekole.json`](apps-skope-ekole.json) — métadonnées applicatives Skope / Ékole.
+- `GITHUB_DESCRIPTIONS.md` — fichier **non présent dans ce snapshot** ; ne pas utiliser comme preuve courante.
+- `apps-skope-ekole.json` — fichier **non présent dans ce snapshot** ; métadonnées historiques non vérifiées.
 
-## Règle de périmètre
+## Référence d’actualité
+
+L’inventaire à consulter en premier est celui du dépôt **kOA Digital Ecosystem (C0)** : `C:\mycode\kOA_Digital_Ecosystem\kOA_Digital_Ecosystem\docs\inventory\repositories.json` ou son [fichier sur GitHub](https://github.com/Rejean-McCormick/kOA-Digital-Ecosystem/blob/main/docs/inventory/repositories.json). Les fichiers de ce dossier sont conservés à l’identique pour la traçabilité, non promus automatiquement à 55.
+
+## Règle de périmètre historique
 
 Une entrée est conservée si elle appartient au portefeuille kOA déclaré, dispose d'une identité GitHub et d'un chemin local déclaré, et n'est pas explicitement exclue ou retirée. Les projets hors périmètre, les espaces de textes et d'expérimentation, les clones Wiki/tiers, les chemins introuvables et les relevés historiques ne font pas partie du registre.
 
@@ -17,4 +21,4 @@ Le statut de vérification repris dans chaque ligne décrit **la qualité de la 
 
 L'inventaire est **descriptif, non prescriptif**. Une entrée `scope=PUBLIC` ne vaut ni autorisation GitSink ni preuve que le dépôt est prêt au push. La sélection explicite, le contrôle de la racine Git, la comparaison directe de `origin`, et les contrôles de publication s'appliquent au moment de toute opération.
 
-Pour l'état des intégrations, voir [`../status/current.md`](../status/current.md) et la [carte d'autorité](../2-Technical-Reference/10-system/authority-map.md).
+Pour l’état des intégrations, consulter les documents C0 tenus séparément : [statut de maturité](https://github.com/Rejean-McCormick/kOA-Digital-Ecosystem/blob/main/docs/status/current.md) et [architecture et frontières d’autorité](https://github.com/Rejean-McCormick/kOA-Digital-Ecosystem/blob/main/docs/target/architecture.md). Les anciens liens relatifs sortaient de cette copie documentaire et sont indisponibles dans le snapshot Publisher.
