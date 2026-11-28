@@ -43,3 +43,7 @@ No SSH credentials, VPS addresses, `.git/`, private reports, old packages, Wikid
 **Do not use this alpha to replace an operational production deployment tool.** Keep the old version backed up until these gates pass. See `docs/VALIDATION_0_2_ALPHA2_FR.md`.
 
 > **Final-system Branch 03 alignment (2026-11-09):** See [the release/distribution/exploration integration note](docs/FINAL_SYSTEM_BRANCH03.md). The seven-owner pipeline is a target with independently gated qualification, permission, packaging and readers. This source snapshot does not authorize public publication or deployment.
+
+## Konstellation / Koreograph compatibility (2026-11-27)
+
+The reviewed Konstellation 1.0.0-rc.2 snapshot includes Koreograph 0.3.4. Its runtime code is covered by the existing source allowlist; `artifacts/`, diagnostic reports and qualification scripts outside the allowlist are not bundled. The public Compose template explicitly disables Koreograph (both existing feature-flag spellings). This is defense in depth, not permission to deploy. The matching owner lockfile remains mandatory: the snapshot omitted it; do not fabricate or copy one. SemantiK stays disabled in the example. Profile 3 fixtures in Phrase Ops do not establish an active RuntimeSet: retain existing profile 2 pins until explicit owner verification. No remote operation or live compatibility proof is implied.

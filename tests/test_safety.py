@@ -53,6 +53,23 @@ class SafetyTests(unittest.TestCase):
             self.assertIn('package-lock.json',names)
             self.assertNotIn('reports/old.txt',names)
 
+    def test_koreograph_code_only_and_public_template_off(self):
+        with tempfile.TemporaryDirectory() as td:
+            base=base_checkout(Path(td)/'checkout')
+            for rel in ('src/lib/koreograph/specialized.mjs', 'artifacts/koreograph-real/qualification.json', 'reports/private.json', 'scripts/koreograph-qualify-real.mjs'):
+                f=base/rel; f.parent.mkdir(parents=True,exist_ok=True); f.write_text('fixture')
+            tar=Path(td)/'out.tar.gz'
+            safety.build_code_tar(base,tar)
+            with tarfile.open(tar) as tf: names=tf.getnames()
+            self.assertIn('src/lib/koreograph/specialized.mjs',names)
+            self.assertFalse(any(n.startswith(('artifacts/','reports/','scripts/')) for n in names))
+        template=(ROOT/'templates/docker-compose.yml').read_text(encoding='utf-8')
+        self.assertIn('KONSTELLATION_KOREOGRAPH: "off"',template)
+        self.assertIn('KONSTELLATION_ENABLE_KOREOGRAPH: "false"',template)
+        config=json.loads((ROOT/'konstellation_publisher.config.example.json').read_text(encoding='utf-8'))
+        self.assertFalse(config['runtime']['semantik_enabled'])
+        self.assertEqual(config['app']['version'],(ROOT/'VERSION').read_text().strip())
+
     def test_code_archive_deterministic_across_paths_and_timestamps(self):
         with tempfile.TemporaryDirectory() as td:
             folder = Path(td)
