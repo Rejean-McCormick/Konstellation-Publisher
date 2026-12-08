@@ -6,6 +6,7 @@ currently wired; a live deployment MUST remain disabled.
 from __future__ import annotations
 
 import hashlib
+import io
 import gzip
 import json
 from pathlib import Path
@@ -30,6 +31,21 @@ ALLOWED_ROOT_FILES = {
 ALLOWED_TOP_DIRECTORIES = {'server', 'src', 'public', 'contracts'}
 BLOCKED_NAMES = {'.env', '.git', '.ssh', '.npmrc', 'secrets', 'private',
                  'node_modules', '__pycache__', '.DS_Store'}
+# Reviewed exact source bytes, not an exception for private data or arbitrary .mjs.
+REVIEWED_PRIVATE_CODE = {
+    'server/integrations/c1-private-external.mjs':
+        '97b8ca460c4fdc6c1213ebddb40f25e8b92d2b0c1f8d6b42a24fc8f5aa4a6b1e',
+}
+# Only the exact reviewed static logo is allowed, not the SVG extension.
+REVIEWED_PUBLIC_ASSETS = {
+    'public/brand-logo.svg':
+        '6b02eaf8ab47803f58e8fd56c942c9438639c7a303fdb6a5ba4c5a3f9e137b28',
+}
+CODE_SUFFIXES = {
+    'server': {'.mjs', '.js'},
+    'src': {'.mjs', '.js', '.svelte', '.astro', '.css'},
+    'public': {'.mjs', '.js', '.html', '.css'},
+}
 BLOCKED_SUFFIXES = {'.key', '.pem', '.p12', '.pfx', '.sqlite', '.db',
                     '.bak', '.log', '.tmp'}
 
@@ -61,6 +77,9 @@ def audit_checkout(root: Path) -> dict:
     rootlock = (lock.get('packages') or {}).get('', {})
     if rootlock.get('version') != version or rootlock.get('name') != package.get('name'):
         raise PublicationBlocked('Lockfile racine incohérent')
+    for field in ('dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'):
+        if (package.get(field) or {}) != (rootlock.get(field) or {}):
+            raise PublicationBlocked(f'Lockfile racine incohérent: {field}')
     scripts = package.get('scripts') or {}
     if not all(isinstance(scripts.get(k), str) and scripts[k] for k in ('build','start','release:check')):
         raise PublicationBlocked('Scripts de release obligatoires absents')
@@ -79,8 +98,20 @@ def _include_file(root: Path, path: Path) -> bool:
         return False
     if any(x in BLOCKED_NAMES or x.lower().startswith('.env') or x.startswith('.backup') for x in parts):
         raise PublicationBlocked(f'Fichier sensible sous chemin de source autorisé: {rel.as_posix()}')
-    if any(x in path.name.lower() for x in ('secret', 'credential', 'password', 'private')) or path.name.lower().endswith(('.local.json','.private.json')):
-        raise PublicationBlocked(f'Nom sensible sous source autorisée: {rel.as_posix()}')
+    name = rel.as_posix()
+    if name in REVIEWED_PRIVATE_CODE:
+        if digest_file(path) != REVIEWED_PRIVATE_CODE[name]:
+            raise PublicationBlocked(f'Module C1 audité modifié: {name}')
+    elif any(x in part.lower() for part in parts for x in ('secret', 'credential', 'password', 'private')) or path.name.lower().endswith(('.local.json','.private.json')):
+        raise PublicationBlocked(f'Nom sensible sous source autorisée: {name}')
+    if name in REVIEWED_PUBLIC_ASSETS:
+        if digest_file(path) != REVIEWED_PUBLIC_ASSETS[name]:
+            raise PublicationBlocked(f'Ressource publique auditée modifiée: {name}')
+        return True
+    if parts[0] in CODE_SUFFIXES and path.suffix.lower() not in CODE_SUFFIXES[parts[0]]:
+        raise PublicationBlocked(f'Fichier hors profil code audité: {name}')
+    if parts[0] == 'contracts' and not (path.name.endswith('.schema.json') or path.name == 'README.md'):
+        raise PublicationBlocked(f'Fichier hors profil contrats audité: {name}')
     if path.suffix.lower() in BLOCKED_SUFFIXES:
         raise PublicationBlocked(f'Extension sensible sous source autorisée: {rel.as_posix()}')
     return True
@@ -120,8 +151,21 @@ def build_code_tar(root: Path, output: Path) -> dict:
                 # Explicit read-only regular files; executability is provided by
                 # the runtime/scripts, never by an uncontrolled source mode bit.
                 meta.mode = 0o644
-                with item.open('rb') as source:
-                    tf.addfile(meta, fileobj=source)
+                if rel in REVIEWED_PRIVATE_CODE:
+                    raw = item.read_bytes()
+                    if hashlib.sha256(raw).hexdigest() != REVIEWED_PRIVATE_CODE[rel]:
+                        raise PublicationBlocked(f'Module C1 audité modifié pendant le paquetage: {rel}')
+                    meta.size = len(raw)
+                    tf.addfile(meta, fileobj=io.BytesIO(raw))
+                elif rel in REVIEWED_PUBLIC_ASSETS:
+                    raw = item.read_bytes()
+                    if hashlib.sha256(raw).hexdigest() != REVIEWED_PUBLIC_ASSETS[rel]:
+                        raise PublicationBlocked(f'Ressource publique auditée modifiée pendant le paquetage: {rel}')
+                    meta.size = len(raw)
+                    tf.addfile(meta, fileobj=io.BytesIO(raw))
+                else:
+                    with item.open('rb') as source:
+                        tf.addfile(meta, fileobj=source)
     return {**summary,'included_files':len(selected),'archive_sha256':digest_file(output)}
 
 

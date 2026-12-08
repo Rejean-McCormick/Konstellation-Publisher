@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,13 +9,10 @@ import shutil
 import socket
 import subprocess
 import sys
-import tarfile
-import tempfile
 import threading
 import urllib.request
-import zipfile
 from publisher_bundle import prepare_bundle
-from publisher_safety import (audit_checkout, build_code_tar as build_safe_code_tar,
+from publisher_safety import (audit_checkout,
     assert_no_unqualified_content, assert_live_deploy_permitted, PublicationBlocked)
 
 try:
@@ -43,14 +39,6 @@ def save_config(data):
     CONFIG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def sha256(path: Path):
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def run_process(argv, timeout=120, input_text=None):
     return subprocess.run(
         [str(x) for x in argv],
@@ -74,32 +62,6 @@ def ssh_base(cfg):
         "-o", "ConnectTimeout=12",
         f'{s["user"]}@{s["host"]}',
     ]
-
-
-def scp_base(cfg):
-    s = cfg["server"]
-    return [
-        "scp", "-P", str(s["ssh_port"]), "-i", s["ssh_key"],
-        "-o", "BatchMode=yes",
-        "-o", "PreferredAuthentications=publickey",
-        "-o", "PasswordAuthentication=no",
-        "-o", "KbdInteractiveAuthentication=no",
-        "-o", "StrictHostKeyChecking=accept-new",
-        "-o", "ConnectTimeout=12",
-    ]
-
-
-def build_code_tar(root: Path, target: Path):
-    return build_safe_code_tar(root, target)
-
-
-def build_content_tar(pack_file: Path | None, lenses_dir: Path | None, target: Path):
-    with tarfile.open(target, "w:gz") as tf:
-        if pack_file and pack_file.is_file():
-            tf.add(pack_file, arcname="pack.json")
-        if lenses_dir and lenses_dir.is_dir():
-            for p in sorted(lenses_dir.glob("*.json"), key=lambda x: x.name.lower()):
-                tf.add(p, arcname=f"lenses/{p.name}")
 
 
 def parse_languages(text: str):
@@ -135,7 +97,7 @@ class PublisherApp(tk.Tk):
         ttk.Label(outer, text="Konstellation Publisher", style="Title.TLabel").pack(anchor="w")
         ttk.Label(
             outer,
-            text="Publication Docker de Konstellation sur le VPS Netcup existant, derrière le Traefik Konnaxion.",
+            text="Préparation locale de code et simulation de rollback. Publication interdite.",
             style="Sub.TLabel",
         ).pack(anchor="w", pady=(0, 10))
 
@@ -390,97 +352,14 @@ class PublisherApp(tk.Tk):
         self.run_bg("Simulation locale du rollback…", simulate)
 
     def publish(self):
-        # Block before configuration, prompts, SSH or Docker calls.
         try:
             assert_live_deploy_permitted()
         except PublicationBlocked as exc:
             messagebox.showerror('Publication désactivée', str(exc))
             self.log(f'REFUS: {exc}')
-            return
-        self.save_values()
-        s = self.cfg["server"]
-        if not s.get("domain"):
-            messagebox.showerror("Konstellation Publisher", "Renseigne le domaine Konstellation avant de publier.")
-            return
-        if not messagebox.askyesno(
-            "Confirmer la publication",
-            f"Cette action modifie le VPS {s['host']} et publie Konstellation sur "
-            f"https://{s['domain']}.\n\nContinuer ?",
-        ):
-            self.log("Annulé — aucune modification serveur lancée.")
-            return
-        self.run_bg("Publication Konstellation…", self._publish)
 
     def _publish(self):
         assert_live_deploy_permitted()
-        self._server_check()
-        # Never reuse a stale archive or deploy from a stale snapshot.
-        self._prepare_package()
-        bundle_zip = self.last_package
-        stamp = bundle_zip.stem.replace("konstellation-publish-", "")
-        extract = Path(tempfile.mkdtemp(prefix="konstellation-upload-"))
-        tar_bundle = PACKAGES_DIR / f"konstellation-publish-{stamp}.tar.gz"
-        try:
-            with zipfile.ZipFile(bundle_zip, "r") as zf:
-                zf.extractall(extract)
-            with tarfile.open(tar_bundle, "w:gz") as tf:
-                for p in extract.rglob("*"):
-                    if p.is_file():
-                        tf.add(p, arcname=p.relative_to(extract).as_posix())
-            s, r = self.cfg["server"], self.cfg["runtime"]
-            remote_tmp = f"/tmp/konstellation-publisher-{stamp}.tar.gz"
-            self.log(f"Envoi vers {s['user']}@{s['host']}…")
-            cp = run_process(scp_base(self.cfg) + [str(tar_bundle), f'{s["user"]}@{s["host"]}:{remote_tmp}'], timeout=900)
-            if cp.stdout:
-                self.log(cp.stdout)
-            if cp.stderr:
-                self.log(cp.stderr)
-            if cp.returncode != 0:
-                raise RuntimeError(f"Upload SCP échoué (rc={cp.returncode}).")
-            remote_stage = f"/tmp/konstellation-publisher-{stamp}"
-            unpack_cmd = (
-                f"rm -rf {remote_stage} && mkdir -p {remote_stage} && "
-                f"tar -xzf {remote_tmp} -C {remote_stage} && rm -f {remote_tmp}"
-            )
-            cp = run_process(ssh_base(self.cfg) + [unpack_cmd], timeout=180)
-            if cp.returncode != 0:
-                raise RuntimeError("Extraction distante du paquet échouée.")
-            payload = {
-                "bundle_dir": remote_stage,
-                "release_id": stamp,
-                "remote_root": s["remote_root"],
-                "domain": s["domain"],
-                "aliases": s.get("aliases", ""),
-                "konnaxion_root": s["konnaxion_root"],
-                "konnaxion_instance": s["konnaxion_instance"],
-                "edge_network": s["edge_network"],
-                "server_host": s.get("host", ""),
-                "roles": r.get("roles", "public"),
-                "semantik_enabled": bool(r.get("semantik_enabled")),
-                "semantik_url": r.get("semantik_url", ""),
-                "runtime_set_id": r.get("runtime_set_id", ""),
-                "capability_profile": r.get("capability_profile", "konstellation-explorer-2"),
-                "languages": r.get("languages", ["fr"]),
-                "sa_gf_contract_version": r.get("sa_gf_contract_version", "1.0"),
-                "timeout_ms": r.get("timeout_ms", 10000),
-                "max_assertions": r.get("max_assertions", 200),
-            }
-            remote_cmd = f"sudo -n python3 {remote_stage}/deploy_remote.py"
-            cp = run_process(
-                ssh_base(self.cfg) + [remote_cmd], timeout=3600,
-                input_text=json.dumps(payload, ensure_ascii=False),
-            )
-            if cp.stdout:
-                self.log(cp.stdout)
-            if cp.stderr:
-                self.log(cp.stderr)
-            if cp.returncode != 0 or "KONSTELLATION_PUBLISH_RESULT=OK" not in (cp.stdout or ""):
-                raise RuntimeError(f"Publication distante échouée (rc={cp.returncode}).")
-            self.log("OK — Konstellation a été publié sur le VPS.")
-            self.log(f"URL : https://{s['domain']}")
-            self._write_report("publish", "Réussi", [f"Release: {stamp}", f"URL: https://{s['domain']}", f"VPS: {s['host']}"])
-        finally:
-            shutil.rmtree(extract, ignore_errors=True)
 
     def verify_online(self):
         self.run_bg("Vérification en ligne…", self._verify_online)
