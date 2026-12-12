@@ -10,6 +10,11 @@
 <!-- kOA Doc Server · Docs IA · lot 02 · rédaction dérivée d’une capture, à valider par le propriétaire -->
 # Navigation IA — Konstellation-Publisher
 
+<!-- koa-knowledge-update-ku9-20261211:begin -->
+> **KU9 private qualification — 2026-12-11:** Private KU9 qualification is not Publisher qualification or release authorization. [Read the dated qualification record](../KU9_PRIVATE_PUBLICATION_BOUNDARY_2026-12-11.md). Reuse qualified generations; do not rebuild or publish automatically. Owner contracts and existing normative instructions retain precedence.
+<!-- koa-knowledge-update-ku9-20261211:end -->
+
+
 **Rôle observé :** Préparation locale de bundles Konstellation et répétition transactionnelle de rollback.
 
 **Autorité :** Ce candidat 0.2.0-alpha.2 simule la publication; il ne déploie plus en direct.

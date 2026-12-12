@@ -9,6 +9,11 @@
 
 # Konstellation Publisher 0.2.0-alpha.2 — transaction rehearsal (NO LIVE DEPLOY)
 
+<!-- koa-knowledge-update-ku9-20261211:begin -->
+> **KU9 private qualification — 2026-12-11:** Private KU9 qualification is not Publisher qualification or release authorization. [Read the dated qualification record](docs/KU9_PRIVATE_PUBLICATION_BOUNDARY_2026-12-11.md).
+<!-- koa-knowledge-update-ku9-20261211:end -->
+
+
 **Complete Publisher code repository, with a local transactional rollback simulator.** The original Konstellation Publisher 0.1.3 path to live Docker / shared Traefik mutation has been **removed from the remote entrypoint**. This release cannot publish remotely. A Python-only simulation does NOT prove the real VPS deployment or C1/C2/C3 authorization.
 
 ## Windows — installation and start
