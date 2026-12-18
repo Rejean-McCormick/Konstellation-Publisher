@@ -22,3 +22,8 @@ Ce fichier est une **proposition de navigation** issue du snapshot du 20 novembr
 <!-- koa-knowledge-update-ku9-20261211:begin -->
 > **KU9 private qualification — 2026-12-11:** Private KU9 qualification is not Publisher qualification or release authorization. [Read the dated qualification record](docs/KU9_PRIVATE_PUBLICATION_BOUNDARY_2026-12-11.md). Reuse qualified generations; do not rebuild or publish automatically. Owner contracts and existing normative instructions retain precedence.
 <!-- koa-knowledge-update-ku9-20261211:end -->
+
+
+## Private federation boundary — 2026-12-18
+
+Konstellation Light has a separate candidate local-only federated reader. See [the private/publication boundary](docs/KU9_PRIVATE_PUBLICATION_BOUNDARY_2026-12-11.md). The 45 private repository snapshots, derived catalogs, inventories, local source links and reports are not Publisher inputs. Existing release gates remain authoritative.
